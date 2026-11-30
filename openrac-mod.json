@@ -1,0 +1,37 @@
+{
+  "format": 2,
+  "id": "early-bolt-multiplier",
+  "name": "Early Bolt Multiplier",
+  "version": "0.1.0",
+  "author": "glawks",
+  "description": "Enable Going Commando's native bolt multiplier during the first playthrough, without enabling Challenge Mode.",
+  "license": "MIT",
+  "homepage": "https://github.com/glawks/rac2-early-bolt-multiplier",
+  "api": "1.42",
+  "games": {
+    "rac2": [
+      "ntsc",
+      "ntsc2",
+      "pal"
+    ]
+  },
+  "hooks": [
+    "rac2.combat.count_kill"
+  ],
+  "settings": [
+    {
+      "key": "from_start",
+      "name": "Enable from start",
+      "type": "bool",
+      "default": true,
+      "description": "Allow the native bolt multiplier in normal play. Disable to keep vanilla behaviour."
+    },
+    {
+      "key": "diagnostics",
+      "name": "Diagnostic logging",
+      "type": "bool",
+      "default": false,
+      "description": "Log native multiplier progress for troubleshooting."
+    }
+  ]
+}
