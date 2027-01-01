@@ -18,7 +18,7 @@ Requires OpenRAC native mod API 1.42 or newer. Install using the repository URL 
 
 **RAC2:** NTSC-U v1.01 has been tested in-game: the native multiplier reached x14, reset and rebuilt, and the extras flag was restored after each kill. Drowning retained the multiplier. PAL and NTSC-U v2.00 have source-verified addresses and isolated wrapper tests but still need in-game testing. Other platforms need runtime testing.
 
-**RAC3:** NTSC-U has been tested in-game on Windows: the multiplier built up to x4 and showed on the HUD, but hits did not reset it. The hit reset has since been rewritten and passes isolated tests; it, the reset on death, PAL and other platforms still need in-game testing.
+**RAC3:** NTSC-U has been tested in-game on Windows, on two levels: the multiplier built up to x8, carried over to the next level, and reset on hits and on death. PAL has source-verified addresses and isolated tests but still needs in-game testing, as do other platforms and hits the Shield Charger absorbs.
 
 ## Implementation
 

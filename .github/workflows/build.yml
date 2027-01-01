@@ -219,5 +219,5 @@ jobs:
             echo "Release already exists; leaving its assets unchanged."
             exit 0
           fi
-          printf 'Unlocks the native RAC2 and RAC3 bolt multiplier from the start of normal play. Uses the original HUD and progression. No save edits or global Challenge Mode activation. Requires mod API 1.42. RAC2 NTSC-U v1.01 tested in-game; RAC3, other discs and other platforms still need runtime testing.\n\nBuilt and attested by GitHub Actions from commit %s.\n' "$GITHUB_SHA" > notes.md
+          printf 'Unlocks the native RAC2 and RAC3 bolt multiplier from the start of normal play. Uses the original HUD and progression. No save edits or global Challenge Mode activation. Requires mod API 1.42. RAC2 NTSC-U v1.01 and RAC3 NTSC-U tested in-game on Windows; other discs and platforms still need runtime testing.\n\nBuilt and attested by GitHub Actions from commit %s.\n' "$GITHUB_SHA" > notes.md
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "Early Bolt Multiplier $GITHUB_REF_NAME" --notes-file notes.md dist/*.zip dist/SHA256SUMS
