@@ -10,6 +10,8 @@ typedef struct {
     int (*setting_bool)(openrac_mod *, const char *);
     uint32_t (*relocate_data)(uint32_t);
     int (*hook)(openrac_mod *, const char *, const char *, void *, void **);
+    void *(*function)(const char *);
+    uint32_t (*relocate_level_data)(int, uint32_t);
 } openrac_api;
 #define OPENRAC_MOD_DEFINE(id, version)
 #define OPENRAC_MOD_EXPORT
