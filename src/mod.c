@@ -74,12 +74,13 @@ static void count_kill(uint32_t moby, int32_t type) {
 #define RAC3_MULTIPLIER 0x5Au /* multiplier less one, 0 to 19 */
 #define RAC3_PROGRESS 0x5Bu   /* kills toward the next step */
 #define RAC3_HERO 0x001A4BE0u
-#define RAC3_GAME_MODE 0x001D6694u /* game_mode_current, a level global */
 
 static openrac_rac3_Moby_RecordDeath original_record_death;
-static openrac_rac3_Moby_PostHit original_post_hit;
+static openrac_rac3_Hero_TakeDamage original_take_damage;
 static openrac_rac3_Hero_DeathDone original_death_done;
 static void (*challenge_mult_kill)(void);
+static float (*shield_charger_points_get)(void);
+static float shield_points;
 
 static uint32_t read_u32(uint32_t address) {
     uint32_t value;
@@ -139,27 +140,35 @@ static void rac3_record_death(uint32_t moby, int32_t hit, int32_t killer) {
     }
 }
 
-/* Whether the hero's hit check would take this hit: its tests up to the Challenge Mode reset, which
- * comes before the Shield Charger absorbs anything. */
-static int rac3_hit_lands(uint32_t victim, uint32_t record) {
+/* The game resets where the hero's hit check accepts a queued hit, which is not a hook point, and hits
+ * are queued by two functions of which only one is (rac3.combat.post_hit). Every hit that hurts him
+ * ends in hero_damage, so reset there. Two things come through that the hit check does not reset for:
+ * body kind 5, and the hazard floor (material 0x11), which hurts him with no hit pending (+0xA8). */
+static int rac3_damage_resets(int32_t amount) {
     const uint32_t hero = api->relocate_data(RAC3_HERO);
-    const uint32_t game_mode = api->relocate_level_data(1, RAC3_GAME_MODE);
-    if (!hero || !victim || !record || read_u32(hero + 0x25C0u) != victim) return 0;
-    const uint32_t state = read_u32(hero + 0x25C4u), state_type = read_u32(hero + 0x25CCu);
-    if (state_type == 20 || state_type == 7 || state == 0x74 || state == 0x31) return 0;
-    if (read_u16(hero + 0x1DCu) != 0) return 0;       /* invulnerable frames */
-    if (game_mode && read_u32(game_mode) != 0) return 0;
-    if (read_u32(hero + 0x234u) != 0) return 0;       /* Giant Clank */
-    if (api->memory[hero + 0x25E4u] == 5) return 0;   /* body kind the game exempts */
-    if (!(read_u32(record + 0x14u) & 9u)) return 0;   /* flags: hurts the hero */
-    return (read_u32(record + 0x1Cu) & 0x7FFFFFFFu) != 0; /* damage, an f32, is not zero */
+    if (amount == 0 || !hero || api->memory[hero + 0x25E4u] == 5) return 0;
+    const uint32_t moby = read_u32(hero + 0x25C0u);
+    const int hit_pending = moby && api->memory[moby + 0xA8u] != 0xFF;
+    return hit_pending || read_u16(hero + 0x1470u) != 0x11;
 }
 
-static void rac3_post_hit(uint32_t victim, uint32_t record) {
-    const int lands = rac3_hit_lands(victim, record);
-    original_post_hit(victim, record);
-    uint8_t *const bolts = lands ? rac3_first_playthrough() : NULL;
+static void rac3_take_damage(int32_t amount) {
+    const int resets = rac3_damage_resets(amount);
+    original_take_damage(amount);
+    uint8_t *const bolts = resets ? rac3_first_playthrough() : NULL;
     if (bolts) rac3_reset(bolts, "hit");
+}
+
+/* A hit the Shield Charger absorbs whole never reaches hero_damage but resets in Challenge Mode too.
+ * Only a hit takes points off and leaves some; the shield ending sets them to 0. */
+static void rac3_frame(void *user) {
+    (void)user;
+    const float points = api->loaded_level() > 0 ? shield_charger_points_get() : 0.0f;
+    if (points > 0.0f && points < shield_points) {
+        uint8_t *const bolts = rac3_first_playthrough();
+        if (bolts) rac3_reset(bolts, "hit on the Shield Charger");
+    }
+    shield_points = points;
 }
 
 static void rac3_death_done(void) {
@@ -170,17 +179,21 @@ static void rac3_death_done(void) {
 
 static int load_rac3(openrac_mod *mod) {
     const int pal = strcmp(api->version, "pal") == 0;
-    if ((!pal && strcmp(api->version, "ntsc") != 0) || !api->memory || !api->relocate_data || !api->relocate_level_data || !api->function) {
+    if ((!pal && strcmp(api->version, "ntsc") != 0) || !api->memory || !api->relocate_data || !api->function || !api->on_frame || !api->loaded_level) {
         api->fail(mod, "Unsupported RAC3 disc or missing game-memory API."); return 1;
     }
     if (!enabled) { api->log(mod, OPENRAC_LOG_INFO, "Disabled in settings; vanilla behaviour unchanged."); return 0; }
     challenge_mult_kill = (void (*)(void))api->function(pal ? "func_L01_00444200" : "func_L01_004410E8");
     if (!challenge_mult_kill) { api->fail(mod, "RAC3's native kill counter was not found in this OpenRAC build."); return 1; }
     if (api->hook(mod, "rac3.moby.record_death", "void(u32,i32,i32)", (void *)rac3_record_death, (void **)&original_record_death) != OPENRAC_HOOK_OK ||
-        api->hook(mod, "rac3.combat.post_hit", "void(u32,u32)", (void *)rac3_post_hit, (void **)&original_post_hit) != OPENRAC_HOOK_OK ||
+        api->hook(mod, "rac3.player.take_damage", "void(i32)", (void *)rac3_take_damage, (void **)&original_take_damage) != OPENRAC_HOOK_OK ||
         api->hook(mod, "rac3.player.death_done", "void()", (void *)rac3_death_done, (void **)&original_death_done) != OPENRAC_HOOK_OK) {
         api->fail(mod, "RAC3 hooks unavailable; use OpenRAC with SDK interface 1.42 or newer."); return 1;
     }
+    shield_points = 0.0f;
+    shield_charger_points_get = (float (*)(void))api->function(pal ? "func_L01_004C93D8" : "func_L01_004C5828");
+    if (!shield_charger_points_get || api->on_frame(mod, rac3_frame, NULL) != 0)
+        api->log(mod, OPENRAC_LOG_WARN, "Hits fully absorbed by the Shield Charger will not reset the multiplier.");
     api->log(mod, OPENRAC_LOG_INFO, "Early Bolt Multiplier active for RAC3.");
     return 0;
 }

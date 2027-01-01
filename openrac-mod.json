@@ -6,7 +6,7 @@
   "author": "glawks",
   "description": "Enable the native bolt multiplier of Going Commando and Up Your Arsenal during the first playthrough, without enabling Challenge Mode.",
   "license": "MIT",
-  "homepage": "https://github.com/glawks/rac2-early-bolt-multiplier",
+  "homepage": "https://github.com/glawks/early-bolt-multiplier",
   "api": "1.42",
   "games": {
     "rac2": [
@@ -22,7 +22,7 @@
   "hooks": [
     "rac2.combat.count_kill",
     "rac3.moby.record_death",
-    "rac3.combat.post_hit",
+    "rac3.player.take_damage",
     "rac3.player.death_done"
   ],
   "settings": [

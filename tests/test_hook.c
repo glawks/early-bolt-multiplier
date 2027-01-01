@@ -25,7 +25,7 @@ static int hook_stub(openrac_mod *m,const char *id,const char *sig,void *repl,vo
     replacement=(void(*)(uint32_t,int32_t))repl;*original=(void*)native_stub;return 0;
 }
 int main(void) {
-    openrac_mod m={0};openrac_api host={"rac2","ntsc",ram,log_stub,fail_stub,setting_stub,relocate_stub,hook_stub,NULL,NULL};
+    openrac_mod m={0};openrac_api host={"rac2","ntsc",ram,log_stub,fail_stub,setting_stub,relocate_stub,hook_stub,NULL,NULL,NULL};
     const char *discs[]={"ntsc","ntsc2","pal"};const uint32_t addresses[]={0x1A7A0A,0x1A7A12,0x1A7A92};
     enable_setting=1;
     for(int i=0;i<3;i++) {
